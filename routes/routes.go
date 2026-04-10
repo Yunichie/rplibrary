@@ -25,6 +25,9 @@ func RegisterRoutes(r *gin.Engine) {
 	{
 		protected.GET("books", handlers.GetAllBooks)
 		protected.GET("books/:id", handlers.GetBookByID)
+
+		protected.POST("loans", handlers.BorrowBook)
+		protected.GET("loans", handlers.GetMyLoans)
 	}
 
 	admin := api.Group("/admin")
@@ -33,5 +36,8 @@ func RegisterRoutes(r *gin.Engine) {
 		admin.POST("/books", handlers.CreateBook)
 		admin.PUT("/books/:id", handlers.UpdateBook)
 		admin.DELETE("/books/:id", handlers.DeleteBook)
+
+		admin.GET("/loans", handlers.GetAllLoans)
+		admin.POST("/loans/:id/return", handlers.ReturnBook)
 	}
 }
