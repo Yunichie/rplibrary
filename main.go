@@ -18,6 +18,7 @@ func main() {
 	config.ConnectDB()
 
 	r := gin.Default()
+	r.Static("/uploads", "./uploads")
 	routes.RegisterRoutes(r)
 	r.Run(":8080")
 }

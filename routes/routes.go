@@ -23,16 +23,15 @@ func RegisterRoutes(r *gin.Engine) {
 	protected := api.Group("/")
 	protected.Use(middleware.AuthMiddleware())
 	{
-		protected.GET("/books", func(c *gin.Context) {
-			c.JSON(200, gin.H{"message": "books placeholder"})
-		})
+		protected.GET("books", handlers.GetAllBooks)
+		protected.GET("books/:id", handlers.GetBookByID)
 	}
 
 	admin := api.Group("/admin")
 	admin.Use(middleware.AuthMiddleware(), middleware.AdminMiddleware())
 	{
-		admin.GET("/books", func(c *gin.Context) {
-			c.JSON(200, gin.H{"message": "admin books placeholder"})
-		})
+		admin.POST("/books", handlers.CreateBook)
+		admin.PUT("/books/:id", handlers.UpdateBook)
+		admin.DELETE("/books/:id", handlers.DeleteBook)
 	}
 }

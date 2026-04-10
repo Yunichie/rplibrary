@@ -2,8 +2,8 @@ package utils
 
 import (
 	"fmt"
-	"os"
 	"mime/multipart"
+	"os"
 	"path/filepath"
 
 	"github.com/google/uuid"
@@ -24,10 +24,10 @@ func SaveUploadedFile(file *multipart.FileHeader, folder string) (string, error)
 
 func AllowedImageType(filename string) bool {
 	ext := filepath.Ext(filename)
-	allowed := map[string]bool {
-		".jpg": true,
+	allowed := map[string]bool{
+		".jpg":  true,
 		".jpeg": true,
-		".png": true,
+		".png":  true,
 	}
 	return allowed[ext]
 }
