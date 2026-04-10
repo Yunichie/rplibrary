@@ -36,7 +36,7 @@ func AuthMiddleware() gin.HandlerFunc {
 
 		claims := &Claims{}
 		token, err := jwt.ParseWithClaims(tokenPart, claims, func(t *jwt.Token) (interface{}, error) {
-			return []byte(os.Getenv("JWT_TOKEN")), nil
+			return []byte(os.Getenv("JWT_SECRET")), nil
 		})
 
 		if err != nil || !token.Valid {
@@ -45,8 +45,8 @@ func AuthMiddleware() gin.HandlerFunc {
 			return
 		}
 
-		c.Set("user_id", claims.UserID)
-		c.Set("Role", claims.Role)
+		c.Set("userID", claims.UserID)
+		c.Set("role", string(claims.Role))
 		c.Next()
 	}
 }

@@ -17,7 +17,7 @@ func AdminMiddleware() gin.HandlerFunc {
 			return
 		}
 
-		if role != string(models.RoleAdmin) {
+		if role.(string) != string(models.RoleAdmin) {
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "User is not an admin"})
 			c.Abort()
 			return
