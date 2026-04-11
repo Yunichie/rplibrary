@@ -74,3 +74,21 @@ func ReturnLoan(loanID string) (*models.Loan, error) {
 	}
 	return &loan, nil
 }
+
+func CreateLoanWithDecrement(loan *models.Loan) error {
+	return config.DB.Transaction(func(tx *gorm.DB) error {
+		result := tx.Model(&models.Book{}).
+			Where("id = ? AND stock > 0", loan.BookID).
+			UpdateColumn("stock", gorm.Expr("stock - 1"))
+
+		if result.Error != nil {
+			return result.Error
+		}
+
+		if result.RowsAffected == 0 {
+			return fmt.Errorf("book out of stock")
+		}
+
+		return tx.Create(loan).Error
+	})
+}

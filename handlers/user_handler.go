@@ -18,10 +18,7 @@ func GetMe(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"message": "User fetched successfully",
-		"data":    user,
-	})
+	c.JSON(http.StatusOK, gin.H{"data": toUserResponse(user)})
 }
 
 func UploadAvatar(c *gin.Context) {
@@ -67,8 +64,5 @@ func UploadAvatar(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"message": "Avatar uploaded successfully",
-		"data":    user,
-	})
+	c.JSON(http.StatusOK, gin.H{"data": toUserResponse(user)})
 }

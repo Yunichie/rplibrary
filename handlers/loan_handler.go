@@ -24,14 +24,9 @@ func BorrowBook(c *gin.Context) {
 
 	userID := middleware.GetUserID(c)
 
-	book, err := repositories.FindBookByID(req.BookID)
+	_, err := repositories.FindBookByID(req.BookID)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Book not found"})
-		return
-	}
-
-	if book.Stock < 1 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Book is out of stock"})
 		return
 	}
 
@@ -54,13 +49,12 @@ func BorrowBook(c *gin.Context) {
 		BorrowedAt: time.Now(),
 	}
 
-	if err := repositories.CreateLoan(&loan); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create loan"})
-		return
-	}
-
-	if err := repositories.DecrementStock(req.BookID); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update book stock"})
+	if err := repositories.CreateLoanWithDecrement(&loan); err != nil {
+		if err.Error() == "book out of stock" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Book is out of stock"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to borrow book"})
 		return
 	}
 
