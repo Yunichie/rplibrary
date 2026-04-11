@@ -11,7 +11,8 @@ import (
 
 func SaveUploadedFile(file *multipart.FileHeader, folder string) (string, error) {
 	dir := fmt.Sprintf("uploads/%s", folder)
-	if err := os.Mkdir(dir, os.ModePerm); err != nil {
+
+	if err := os.MkdirAll(dir, os.ModePerm); err != nil {
 		return "", err
 	}
 

@@ -26,3 +26,7 @@ func FindUserByID(id string) (*models.User, error) {
 	}
 	return &user, nil
 }
+
+func UpdateUser(user *models.User) error {
+	return config.DB.Save(user).Error
+}

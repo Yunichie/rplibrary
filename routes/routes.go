@@ -30,6 +30,9 @@ func RegisterRoutes(r *gin.Engine) {
 
 		protected.POST("loans", handlers.BorrowBook)
 		protected.GET("loans", handlers.GetMyLoans)
+
+		protected.GET("users/me", handlers.GetMe)
+		protected.PUT("users/avatar", handlers.UploadAvatar)
 	}
 
 	admin := api.Group("/admin")
