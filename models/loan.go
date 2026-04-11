@@ -16,7 +16,7 @@ const (
 )
 
 type Loan struct {
-	ID         uuid.UUID      `gorm:"type=uuid;primaryKey"`
+	ID         uuid.UUID      `gorm:"type:uuid;primaryKey"`
 	UserID     uuid.UUID      `gorm:"not null" json:"user_id"`
 	BookID     uuid.UUID      `gorm:"not null" json:"book_id"`
 	User       User           `gorm:"foreignKey:UserID" json:"user,omitempty"`
