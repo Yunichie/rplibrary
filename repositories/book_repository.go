@@ -8,6 +8,12 @@ import (
 	"gorm.io/gorm"
 )
 
+type BookFilter struct {
+	Search string
+	Author string
+	TagID  string
+}
+
 func CreateBook(book *models.Book) error {
 	return config.DB.Create(book).Error
 }
@@ -35,6 +41,30 @@ func UpdateBook(book *models.Book) error {
 
 func DeleteBook(id string) error {
 	return config.DB.Where("id = ?", id).Delete(&models.Book{}).Error
+}
+
+func SearchBooks(filter BookFilter) ([]models.Book, error) {
+	var books []models.Book
+
+	query := config.DB.Preload("Tags")
+
+	if filter.Search != "" {
+		search := "%" + filter.Search + "%"
+		query = query.Where("title ILIKE ? OR description ILIKE ?", search, search)
+	}
+
+	if filter.Author != "" {
+		query = query.Where("author ILIKE ?", "%"+filter.Author+"%")
+	}
+
+	if filter.TagID != "" {
+		query = query.
+			Joins("JOIN book_tags ON book_tags.book_id = books.id").
+			Where("book_tags.tag_id = ?", filter.TagID)
+	}
+
+	err := query.Find(&books).Error
+	return books, err
 }
 
 func IsBookExists(id uuid.UUID) bool {

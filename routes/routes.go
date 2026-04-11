@@ -26,6 +26,8 @@ func RegisterRoutes(r *gin.Engine) {
 		protected.GET("books", handlers.GetAllBooks)
 		protected.GET("books/:id", handlers.GetBookByID)
 
+		protected.GET("tags", handlers.GetAllTags)
+
 		protected.POST("loans", handlers.BorrowBook)
 		protected.GET("loans", handlers.GetMyLoans)
 	}
@@ -36,6 +38,10 @@ func RegisterRoutes(r *gin.Engine) {
 		admin.POST("/books", handlers.CreateBook)
 		admin.PUT("/books/:id", handlers.UpdateBook)
 		admin.DELETE("/books/:id", handlers.DeleteBook)
+
+		admin.POST("/tags", handlers.CreateTag)
+		admin.PUT("/tags/:id", handlers.UpdateTag)
+		admin.DELETE("/tags/:id", handlers.DeleteTag)
 
 		admin.GET("/loans", handlers.GetAllLoans)
 		admin.POST("/loans/:id/return", handlers.ReturnBook)

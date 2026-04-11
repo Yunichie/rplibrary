@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"net/http"
+	"rplibrary/config"
 	"rplibrary/models"
 	"rplibrary/repositories"
 	"rplibrary/utils"
@@ -10,21 +11,30 @@ import (
 )
 
 type BookRequest struct {
-	Title       string `form:"title" binding:"required"`
-	Author      string `form:"author" binding:"required"`
-	Description string `form:"description"`
-	Stock       int    `form:"stock" binding:"required,min=1"`
+	Title       string   `form:"title" binding:"required"`
+	Author      string   `form:"author" binding:"required"`
+	Description string   `form:"description"`
+	Stock       int      `form:"stock" binding:"required,min=1"`
+	TagIDs      []string `form:"tag_ids"`
 }
 
 func GetAllBooks(c *gin.Context) {
-	books, err := repositories.FindAllBooks()
+	filter := repositories.BookFilter{
+		Search: c.Query("search"),
+		Author: c.Query("author"),
+		TagID:  c.Query("tag"),
+	}
 
+	books, err := repositories.SearchBooks(filter)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch books"})
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"data": books})
+	c.JSON(http.StatusOK, gin.H{
+		"message": "Books fetched successfully",
+		"data":    books,
+	})
 }
 
 func GetBookByID(c *gin.Context) {
@@ -80,6 +90,11 @@ func CreateBook(c *gin.Context) {
 		return
 	}
 
+	if err := attachTags(&book, req.TagIDs); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to attach tags"})
+		return
+	}
+
 	c.JSON(http.StatusCreated, gin.H{"data": book})
 }
 
@@ -130,6 +145,11 @@ func UpdateBook(c *gin.Context) {
 		return
 	}
 
+	if err := attachTags(&*book, req.TagIDs); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to attach tags"})
+		return
+	}
+
 	c.JSON(http.StatusOK, gin.H{"data": book})
 }
 
@@ -148,4 +168,17 @@ func DeleteBook(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{"message": "Book deleted successfully"})
+}
+
+func attachTags(book *models.Book, tagIDs []string) error {
+	if len(tagIDs) == 0 {
+		return nil
+	}
+
+	tags, err := repositories.FindTagsByIDs(tagIDs)
+	if err != nil {
+		return err
+	}
+
+	return config.DB.Model(book).Association("Tags").Replace(tags)
 }
