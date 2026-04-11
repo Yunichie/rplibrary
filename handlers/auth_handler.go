@@ -12,6 +12,24 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
+type UserResponse struct {
+	ID        string    `json:"id"`
+	Name      string    `json:"name"`
+	Email     string    `json:"email"`
+	Role      string    `json:"role"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+func toUserResponse(user *models.User) UserResponse {
+	return UserResponse{
+		ID:        user.ID.String(),
+		Name:      user.Name,
+		Email:     user.Email,
+		Role:      string(user.Role),
+		CreatedAt: user.CreatedAt,
+	}
+}
+
 type RegisterRequest struct {
 	Name     string `json:"name" binding:"required"`
 	Email    string `json:"email" binding:"required,email"`
@@ -46,9 +64,13 @@ func Register(c *gin.Context) {
 
 	if err := repositories.CreateUser(&user); err != nil {
 		c.JSON(http.StatusConflict, gin.H{"message": "failed to create user"})
+		return
 	}
 
-	c.JSON(http.StatusCreated, gin.H{"message": "user registered successfully", "user": user})
+	c.JSON(http.StatusCreated, gin.H{
+		"message": "user registered successfully",
+		"user":    toUserResponse(&user),
+	})
 }
 
 func Login(c *gin.Context) {
@@ -79,7 +101,7 @@ func Login(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"message": "login successful",
 		"token":   token,
-		"user":    user,
+		"user":    toUserResponse(user),
 	})
 }
 

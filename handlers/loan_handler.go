@@ -101,33 +101,15 @@ func GetAllLoans(c *gin.Context) {
 func ReturnBook(c *gin.Context) {
 	loanID := c.Param("id")
 
-	loan, err := repositories.FindLoanByID(loanID)
+	loan, err := repositories.ReturnLoan(loanID)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "Loan not found"})
+		if err.Error() == "loan already returned" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Book already returned"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to process return"})
 		return
 	}
 
-	if loan.Status == models.LoanStatusReturned {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Book already returned"})
-		return
-	}
-
-	now := time.Now()
-	loan.Status = models.LoanStatusReturned
-	loan.ReturnedAt = &now
-
-	if err := repositories.UpdateLoan(loan); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update loan"})
-		return
-	}
-
-	if err := repositories.IncrementStock(loan.BookID.String()); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update book stock"})
-		return
-	}
-
-	c.JSON(http.StatusOK, gin.H{
-		"message": "Book returned successfully",
-		"data":    loan,
-	})
+	c.JSON(http.StatusOK, gin.H{"message": "Book returned successfully", "data": loan})
 }

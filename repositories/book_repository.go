@@ -40,7 +40,15 @@ func UpdateBook(book *models.Book) error {
 }
 
 func DeleteBook(id string) error {
-	return config.DB.Where("id = ?", id).Delete(&models.Book{}).Error
+	return config.DB.Transaction(func(tx *gorm.DB) error {
+		book := &models.Book{}
+		book.ID = uuid.MustParse(id)
+		if err := tx.Model(book).Association("Tags").Clear(); err != nil {
+			return err
+		}
+
+		return tx.Where("id = ?", id).Delete(&models.Book{}).Error
+	})
 }
 
 func SearchBooks(filter BookFilter) ([]models.Book, error) {

@@ -39,8 +39,13 @@ func UploadAvatar(c *gin.Context) {
 		return
 	}
 
-	if !utils.AllowedImageType(file.Filename) {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Only jpg, jpeg, png, webp are allowed"})
+	if err := utils.ValidateFileSize(file, utils.MaxAvatarSize); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	if err := utils.ValidateImageContent(file); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
