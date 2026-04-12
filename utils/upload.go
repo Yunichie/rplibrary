@@ -4,16 +4,15 @@ import (
 	"fmt"
 	"mime/multipart"
 	"os"
-	"path/filepath"
 
 	"github.com/gabriel-vasile/mimetype"
 	"github.com/google/uuid"
 )
 
-var allowedMIMETypes = map[string]bool{
-	"image/jpeg": true,
-	"image/png":  true,
-	"image/webp": true,
+var allowedMIMETypes = map[string]string{
+	"image/jpeg": ".jpg",
+	"image/png":  ".png",
+	"image/webp": ".webp",
 }
 
 const (
@@ -21,41 +20,45 @@ const (
 	MaxCoverSize  = 5 << 20
 )
 
-func ValidateImageContent(file *multipart.FileHeader) error {
+func ValidateImageContent(file *multipart.FileHeader) (detectedMIME string, err error) {
 	src, err := file.Open()
 	if err != nil {
-		return fmt.Errorf("cannot open file")
+		return "", fmt.Errorf("cannot open file")
 	}
 	defer src.Close()
 
-	buffer := make([]byte, 512)
+	buffer := make([]byte, 4096)
 	if _, err := src.Read(buffer); err != nil {
-		return fmt.Errorf("cannot read file")
+		return "", fmt.Errorf("cannot read file")
 	}
 
 	mtype := mimetype.Detect(buffer)
-	if !allowedMIMETypes[mtype.String()] {
-		return fmt.Errorf("invalid file type: %s", mtype.String())
+
+	if _, ok := allowedMIMETypes[mtype.String()]; !ok {
+		return "", fmt.Errorf("invalid file type: %s (only JPEG, PNG, WebP allowed)", mtype.String())
 	}
 
-	return nil
+	return mtype.String(), nil
 }
 
 func ValidateFileSize(file *multipart.FileHeader, maxSize int64) error {
 	if file.Size > maxSize {
-		return fmt.Errorf("file size %d exceeds limit of %d bytes", file.Size, maxSize)
+		return fmt.Errorf("file size %d bytes exceeds the limit of %d bytes", file.Size, maxSize)
 	}
 	return nil
 }
 
-func SaveUploadedFile(file *multipart.FileHeader, folder string) (string, error) {
-	dir := fmt.Sprintf("uploads/%s", folder)
+func SaveUploadedFile(file *multipart.FileHeader, folder string, detectedMIME string) (string, error) {
+	ext, ok := allowedMIMETypes[detectedMIME]
+	if !ok {
+		return "", fmt.Errorf("unsupported MIME type: %s", detectedMIME)
+	}
 
+	dir := fmt.Sprintf("uploads/%s", folder)
 	if err := os.MkdirAll(dir, os.ModePerm); err != nil {
 		return "", err
 	}
 
-	ext := filepath.Ext(file.Filename)
 	filename := fmt.Sprintf("%s%s", uuid.New().String(), ext)
 	savePath := fmt.Sprintf("%s/%s", dir, filename)
 

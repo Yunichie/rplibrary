@@ -41,12 +41,13 @@ func UploadAvatar(c *gin.Context) {
 		return
 	}
 
-	if err := utils.ValidateImageContent(file); err != nil {
+	detectedMIME, err := utils.ValidateImageContent(file)
+	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	savePath, err := utils.SaveUploadedFile(file, "avatars")
+	savePath, err := utils.SaveUploadedFile(file, "avatars", detectedMIME)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to process image"})
 		return

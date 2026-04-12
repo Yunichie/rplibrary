@@ -12,7 +12,7 @@ import (
 )
 
 type BorrowRequest struct {
-	BookID string `json:"book_id" binding:"required"`
+	BookID string `json:"book_id" binding:"required,uuid"`
 }
 
 func BorrowBook(c *gin.Context) {
@@ -45,7 +45,7 @@ func BorrowBook(c *gin.Context) {
 	loan := models.Loan{
 		UserID:     parsedUserID,
 		BookID:     parsedBookID,
-		Status:     models.LoanStatusPending,
+		Status:     models.LoanStatusLoaned,
 		BorrowedAt: time.Now(),
 	}
 
@@ -94,6 +94,12 @@ func GetAllLoans(c *gin.Context) {
 
 func ReturnBook(c *gin.Context) {
 	loanID := c.Param("id")
+
+	_, err := repositories.FindLoanByID(loanID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Loan not found"})
+		return
+	}
 
 	loan, err := repositories.ReturnLoan(loanID)
 	if err != nil {

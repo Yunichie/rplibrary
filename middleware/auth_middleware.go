@@ -2,19 +2,11 @@ package middleware
 
 import (
 	"net/http"
-	"os"
-	"rplibrary/models"
+	"rplibrary/utils"
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"github.com/golang-jwt/jwt/v5"
 )
-
-type Claims struct {
-	UserID string      `json:"user_id"`
-	Role   models.Role `json:"role"`
-	jwt.RegisteredClaims
-}
 
 func AuthMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
@@ -32,14 +24,8 @@ func AuthMiddleware() gin.HandlerFunc {
 			return
 		}
 
-		tokenPart := parts[1]
-
-		claims := &Claims{}
-		token, err := jwt.ParseWithClaims(tokenPart, claims, func(t *jwt.Token) (interface{}, error) {
-			return []byte(os.Getenv("JWT_SECRET")), nil
-		})
-
-		if err != nil || !token.Valid {
+		claims, err := utils.ParseToken(parts[1])
+		if err != nil {
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid or expired token"})
 			c.Abort()
 			return
@@ -51,7 +37,6 @@ func AuthMiddleware() gin.HandlerFunc {
 	}
 }
 
-// helpers
 func GetUserID(c *gin.Context) string {
 	userID, _ := c.Get("userID")
 	return userID.(string)

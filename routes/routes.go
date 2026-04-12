@@ -3,6 +3,7 @@ package routes
 import (
 	"rplibrary/handlers"
 	"rplibrary/middleware"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
@@ -12,9 +13,12 @@ func RegisterRoutes(r *gin.Engine) {
 		c.JSON(200, gin.H{"message": "pong"})
 	})
 
+	authLimiter := middleware.NewRateLimiter(10, time.Minute)
+
 	api := r.Group("/api")
 
 	auth := api.Group("/auth")
+	auth.Use(authLimiter.Middleware())
 	{
 		auth.POST("/login", handlers.Login)
 		auth.POST("/register", handlers.Register)

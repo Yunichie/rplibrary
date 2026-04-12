@@ -11,10 +11,10 @@ import (
 )
 
 type BookRequest struct {
-	Title       string   `form:"title" binding:"required"`
-	Author      string   `form:"author" binding:"required"`
-	Description string   `form:"description"`
-	Stock       int      `form:"stock" binding:"required,min=1"`
+	Title       string   `form:"title" binding:"required,max=255"`
+	Author      string   `form:"author" binding:"required,max=255"`
+	Description string   `form:"description" binding:"max=2000"`
+	Stock       int      `form:"stock" binding:"required,min=1,max=10000"`
 	TagIDs      []string `form:"tag_ids"`
 }
 
@@ -41,13 +41,43 @@ func GetBookByID(c *gin.Context) {
 	id := c.Param("id")
 
 	book, err := repositories.FindBookByID(id)
-
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Book not found"})
 		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{"data": book})
+}
+
+func handleCoverUpload(c *gin.Context) (string, bool) {
+	file, err := c.FormFile("cover")
+	if err != nil {
+		return "", true // cover is optional
+	}
+
+	if err := utils.ValidateFileSize(file, utils.MaxCoverSize); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return "", false
+	}
+
+	detectedMIME, err := utils.ValidateImageContent(file)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return "", false
+	}
+
+	savePath, err := utils.SaveUploadedFile(file, "covers", detectedMIME)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to process image"})
+		return "", false
+	}
+
+	if err := c.SaveUploadedFile(file, savePath); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to save image"})
+		return "", false
+	}
+
+	return savePath, true
 }
 
 func CreateBook(c *gin.Context) {
@@ -65,29 +95,11 @@ func CreateBook(c *gin.Context) {
 		Stock:       req.Stock,
 	}
 
-	file, err := c.FormFile("cover")
-	if err == nil {
-		if err := utils.ValidateFileSize(file, utils.MaxCoverSize); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-			return
-		}
-
-		if err := utils.ValidateImageContent(file); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-			return
-		}
-
-		savePath, err := utils.SaveUploadedFile(file, "covers")
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-			return
-		}
-
-		if err := c.SaveUploadedFile(file, savePath); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-			return
-		}
-
+	savePath, ok := handleCoverUpload(c)
+	if !ok {
+		return
+	}
+	if savePath != "" {
 		book.Cover = savePath
 	}
 
@@ -114,7 +126,6 @@ func UpdateBook(c *gin.Context) {
 	}
 
 	var req BookRequest
-
 	if err := c.ShouldBind(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -125,29 +136,11 @@ func UpdateBook(c *gin.Context) {
 	book.Description = req.Description
 	book.Stock = req.Stock
 
-	file, err := c.FormFile("cover")
-	if err == nil {
-		if err := utils.ValidateFileSize(file, utils.MaxCoverSize); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-			return
-		}
-
-		if err := utils.ValidateImageContent(file); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-			return
-		}
-
-		savePath, err := utils.SaveUploadedFile(file, "covers")
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to process image"})
-			return
-		}
-
-		if err := c.SaveUploadedFile(file, savePath); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to save image"})
-			return
-		}
-
+	savePath, ok := handleCoverUpload(c)
+	if !ok {
+		return
+	}
+	if savePath != "" {
 		book.Cover = savePath
 	}
 
@@ -156,7 +149,7 @@ func UpdateBook(c *gin.Context) {
 		return
 	}
 
-	if err := attachTags(&*book, req.TagIDs); err != nil {
+	if err := attachTags(book, req.TagIDs); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to attach tags"})
 		return
 	}

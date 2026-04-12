@@ -2,13 +2,12 @@ package handlers
 
 import (
 	"net/http"
-	"os"
 	"rplibrary/models"
 	"rplibrary/repositories"
+	"rplibrary/utils"
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -94,7 +93,7 @@ func Login(c *gin.Context) {
 		return
 	}
 
-	token, err := GenerateToken(user)
+	token, err := utils.GenerateToken(user)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
 		return
@@ -105,24 +104,4 @@ func Login(c *gin.Context) {
 		"token":   token,
 		"user":    toUserResponse(user),
 	})
-}
-
-type Claims struct {
-	UserID string      `json:"user_id"`
-	Role   models.Role `json:"role"`
-	jwt.RegisteredClaims
-}
-
-func GenerateToken(user *models.User) (string, error) {
-	claims := Claims{
-		UserID: user.ID.String(),
-		Role:   user.Role,
-		RegisteredClaims: jwt.RegisteredClaims{
-			ExpiresAt: jwt.NewNumericDate(time.Now().Add(24 * time.Hour)),
-			IssuedAt:  jwt.NewNumericDate(time.Now()),
-		},
-	}
-
-	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-	return token.SignedString([]byte(os.Getenv("JWT_SECRET")))
 }
