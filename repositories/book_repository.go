@@ -80,11 +80,3 @@ func IsBookExists(id uuid.UUID) bool {
 	config.DB.Model(&models.Book{}).Where("id = ?", id).Count(&count)
 	return count > 0
 }
-
-func DecrementStock(id string) error {
-	return config.DB.Model(&models.Book{}).Where("id = ? AND stock > 0", id).UpdateColumn("stock", gorm.Expr("stock - 1")).Error
-}
-
-func IncrementStock(id string) error {
-	return config.DB.Model(&models.Book{}).Where("id = ?", id).UpdateColumn("stock", gorm.Expr("stock + 1")).Error
-}

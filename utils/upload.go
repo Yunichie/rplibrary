@@ -61,13 +61,3 @@ func SaveUploadedFile(file *multipart.FileHeader, folder string) (string, error)
 
 	return savePath, nil
 }
-
-func AllowedImageType(filename string) bool {
-	ext := filepath.Ext(filename)
-	allowed := map[string]bool{
-		".jpg":  true,
-		".jpeg": true,
-		".png":  true,
-	}
-	return allowed[ext]
-}

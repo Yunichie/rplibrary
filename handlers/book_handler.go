@@ -43,7 +43,7 @@ func GetBookByID(c *gin.Context) {
 	book, err := repositories.FindBookByID(id)
 
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Book not found"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Book not found"})
 		return
 	}
 

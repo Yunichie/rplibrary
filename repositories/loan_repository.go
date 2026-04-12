@@ -9,10 +9,6 @@ import (
 	"gorm.io/gorm"
 )
 
-func CreateLoan(loan *models.Loan) error {
-	return config.DB.Create(loan).Error
-}
-
 func FindLoansByUserID(userID string) ([]models.Loan, error) {
 	var loans []models.Loan
 
@@ -35,10 +31,6 @@ func FindLoanByID(id string) (*models.Loan, error) {
 		return nil, err
 	}
 	return &loan, nil
-}
-
-func UpdateLoan(loan *models.Loan) error {
-	return config.DB.Save(loan).Error
 }
 
 func ReturnLoan(loanID string) (*models.Loan, error) {

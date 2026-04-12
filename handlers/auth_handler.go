@@ -17,6 +17,7 @@ type UserResponse struct {
 	Name      string    `json:"name"`
 	Email     string    `json:"email"`
 	Role      string    `json:"role"`
+	Avatar    string    `json:"avatar"`
 	CreatedAt time.Time `json:"created_at"`
 }
 
@@ -26,6 +27,7 @@ func toUserResponse(user *models.User) UserResponse {
 		Name:      user.Name,
 		Email:     user.Email,
 		Role:      string(user.Role),
+		Avatar:    user.Avatar,
 		CreatedAt: user.CreatedAt,
 	}
 }
